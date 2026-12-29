@@ -30,7 +30,7 @@ on:
   # The PR code should be manually approved to see if it can be trusted.
   # When in doubt, do not approve the test run.
   # Reference: https://dev.to/petrsvihlik/using-environment-protection-rules-to-secure-secrets-when-building-external-forks-with-pullrequesttarget-hci
-  pull_request_target:
+  pull_request:
     branches: [ main ]
 
 permissions:
