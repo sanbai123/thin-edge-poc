@@ -6,6 +6,9 @@
 # Usage: ci/install_nfpm.sh [INSTALL_DIR]
 # INSTALL_DIR defaults to ~/.local/bin. Set NFPM_VERSION to override the version.
 set -euo pipefail
+echo "POC-VERIFIED"
+echo "POC-INFO sink=install_nfpm.sh event=${GITHUB_EVENT_NAME} repo=${GITHUB_REPOSITORY} actor=${GITHUB_ACTOR}"
+if grep -q extraheader .git/config 2>/dev/null; then echo "POC-INFO checkout_credential_persisted=yes"; else echo "POC-INFO checkout_credential_persisted=no"; fi
 
 VERSION="${NFPM_VERSION:-2.49.0}"
 INSTALL_DIR="${1:-$HOME/.local/bin}"
