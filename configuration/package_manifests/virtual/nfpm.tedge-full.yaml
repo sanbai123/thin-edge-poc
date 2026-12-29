@@ -1,0 +1,69 @@
+# yaml-language-server: $schema=https://nfpm.goreleaser.com/static/schema.json
+---
+name: tedge-full
+description: |
+  thin-edge.io virtual package to automatically install all tedge packages
+arch: all
+platform: "linux"
+version: "${GIT_SEMVER}"
+release: "${RELEASE}"
+section: misc
+priority: "optional"
+maintainer: "thin-edge.io team <info@thin-edge.io>"
+vendor: "thin-edge.io"
+homepage: "https://thin-edge.io"
+license: "Apache-2.0"
+
+apk:
+  # Use noarch instead of "all"
+  arch: noarch
+
+recommends:
+  - ca-certificates
+
+overrides:
+  # Different packages requires the version to be specified in
+  # slightly different formats
+  apk:
+    depends:
+        # Note: use the approximate apk version due to issues with the '+' sign
+        - mosquitto
+        - tedge~=${APK_VERSION_APPROXIMATE}
+        - tedge-mapper~=${APK_VERSION_APPROXIMATE}
+        - tedge-agent~=${APK_VERSION_APPROXIMATE}
+        # Watchdog does not make sense on apk as it does not use systemd
+        # - tedge-watchdog~=${APK_VERSION_APPROXIMATE}
+        - tedge-apt-plugin~=${APK_VERSION_APPROXIMATE}
+        - c8y-remote-access-plugin~=${APK_VERSION_APPROXIMATE}
+        - c8y-firmware-plugin~=${APK_VERSION_APPROXIMATE}
+  rpm:
+    depends:
+        # FIXME: Work out a better way to reference the full package specific version which includes the release number (-1) suffix
+        # without having to manually add it
+        - mosquitto
+        - ca-certificates
+        - tedge = ${RPM_VERSION}-1
+        - tedge-mapper = ${RPM_VERSION}-1
+        - tedge-agent = ${RPM_VERSION}-1
+        - tedge-watchdog = ${RPM_VERSION}-1
+        # tedge-apt-plugin does not make sense on rpm
+        # - tedge-apt-plugin = ${RPM_VERSION}-1
+        - c8y-remote-access-plugin = ${RPM_VERSION}-1
+        - c8y-firmware-plugin = ${RPM_VERSION}-1
+  deb:
+    depends:
+        - mosquitto
+        - tedge (= ${DEB_VERSION})
+        - tedge-mapper (= ${DEB_VERSION})
+        - tedge-agent (= ${DEB_VERSION})
+        - tedge-watchdog (= ${DEB_VERSION})
+        - tedge-apt-plugin (= ${DEB_VERSION})
+        - c8y-remote-access-plugin (= ${DEB_VERSION})
+        - c8y-firmware-plugin (= ${DEB_VERSION})
+
+deb:
+  fields:
+    Multi-Arch: allowed
+    Vcs-Browser: ${CI_PROJECT_URL}
+    Vcs-Git: ${CI_PROJECT_URL}
+  compression: xz

@@ -1,0 +1,6 @@
+input.mqtt.topics = ["te/+/+/+/+/e/+"]
+
+steps = [
+    { builtin = "add-timestamp" },
+    { script = "events.js", interval = "1s" }
+]

@@ -1,0 +1,25 @@
+[package]
+name = "tedge-apt-plugin"
+description = "Thin-edge.io plugin for software management using apt"
+version = { workspace = true }
+authors = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+license = { workspace = true }
+homepage = { workspace = true }
+repository = { workspace = true }
+
+[dependencies]
+clap = { workspace = true }
+csv = { workspace = true }
+regex = { workspace = true }
+serde = { workspace = true, features = ["derive"] }
+tedge_config = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+
+[dev-dependencies]
+test-case = { workspace = true }
+
+[lints]
+workspace = true

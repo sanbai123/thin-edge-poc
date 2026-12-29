@@ -1,0 +1,56 @@
+[package]
+name = "c8y-remote-access-plugin"
+description = "thin-edge.io plugin for the Cumulocity Cloud Remote Access feature"
+version = { workspace = true }
+authors = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+license = { workspace = true }
+homepage = { workspace = true }
+repository = { workspace = true }
+
+[dependencies]
+async-compat = { workspace = true }
+async-http-proxy = { workspace = true }
+async-tungstenite = { workspace = true }
+base64 = { workspace = true }
+c8y_api = { workspace = true }
+camino = { workspace = true }
+clap = { workspace = true }
+csv = { workspace = true }
+futures = { workspace = true }
+futures-util = { workspace = true }
+http = { workspace = true }
+miette = { workspace = true }
+multistream-select = { workspace = true }
+rand = { workspace = true }
+rustls = { workspace = true }
+serde = { workspace = true }
+tedge_config = { workspace = true }
+tedge_utils = { workspace = true }
+thiserror = { workspace = true }
+tokio = { workspace = true, features = [
+    "macros",
+    "rt-multi-thread",
+    "io-util",
+    "fs",
+    "time",
+    "process",
+] }
+tokio-rustls = { workspace = true }
+url = { workspace = true }
+ws_stream_tungstenite = { workspace = true }
+yamux = { workspace = true }
+
+[dev-dependencies]
+axum = { workspace = true, features = ["ws"] }
+bytes = { workspace = true }
+rstest = { workspace = true }
+sha1 = { workspace = true }
+tedge_config = { workspace = true, features = ["test"] }
+tedge_test_utils = { workspace = true }
+tempfile = { workspace = true }
+tokio = { workspace = true, features = ["test-util"] }
+
+[lints]
+workspace = true

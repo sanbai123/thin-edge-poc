@@ -1,0 +1,35 @@
+[package]
+name = "plugin_sm"
+version = { workspace = true }
+authors = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+license = { workspace = true }
+homepage = { workspace = true }
+repository = { workspace = true }
+
+[dependencies]
+anyhow = { workspace = true }
+async-trait = { workspace = true }
+camino = { workspace = true }
+certificate = { workspace = true, features = ["reqwest"] }
+csv = { workspace = true }
+download = { workspace = true }
+regex = { workspace = true }
+reqwest = { workspace = true }
+serde = { workspace = true }
+tedge_api = { workspace = true }
+tedge_config = { workspace = true }
+thiserror = { workspace = true }
+time = { workspace = true, features = ["formatting"] }
+tokio = { workspace = true, features = ["process", "rt"] }
+tracing = { workspace = true }
+
+[dev-dependencies]
+anyhow = { workspace = true }
+tedge_test_utils = { workspace = true }
+tempfile = { workspace = true }
+test-case = { workspace = true }
+
+[lints]
+workspace = true

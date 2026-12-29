@@ -1,0 +1,226 @@
+# yaml-language-server: $schema=https://nfpm.goreleaser.com/static/schema.json
+---
+name: tedge
+description: |
+  CLI tool use to control and configure thin-edge.io
+  tedge provides:
+   * mqtt publish/subscribe
+   * configuration get/set
+   * connect/disconnect cloud mappers
+arch: "${PKG_ARCH}"
+platform: "linux"
+version: "${GIT_SEMVER}"
+release: "${RELEASE}"
+section: misc
+priority: "optional"
+maintainer: "thin-edge.io team <info@thin-edge.io>"
+vendor: "thin-edge.io"
+homepage: "https://thin-edge.io"
+license: "Apache-2.0"
+
+overrides:
+  #
+  # General note about declared dependencies
+  # Ref: https://github.com/thin-edge/thin-edge.io/issues/2882
+  #
+  # Don't depend on adduser for any linux packages (deb, rpm or apk)
+  # as it is generally included out of the box on such systems.
+  # In Yocto distributions, adduser is provided by busy-box, so even if the
+  # distribution includes apt-get, the adduser will not appear in the dpkg package list,
+  # thus preventing the tedge package from being installed.
+  # Even if we wanted to add a dependency for rpm, each RHEL/CentOS
+  # variant has another name for the package which provides adduser
+  # Don't use dependency as different operating systems:
+  # E.g.
+  # * shadow-utils (fedora)
+  # * shadow (opensuse)
+
+  # Note: Only keep a weak reference to the mosquitto package, so don't install it by default.
+  # mosquitto can be installed automatically when installing the tedge-full virtual package
+  # This way, it allows the tedge-agent package to be installed directly on child devices
+  # without automatically pulling in mosquitto
+
+  apk:
+    scripts:
+      preinstall: configuration/package_scripts/_generated/tedge/apk/preinst
+      postinstall: configuration/package_scripts/_generated/tedge/apk/postinst
+      preremove: configuration/package_scripts/_generated/tedge/apk/prerm
+      postremove: configuration/package_scripts/_generated/tedge/apk/postrm
+
+    suggests:
+      - mosquitto
+
+  rpm:
+    scripts:
+      preinstall: configuration/package_scripts/_generated/tedge/rpm/preinst
+      postinstall: configuration/package_scripts/_generated/tedge/rpm/postinst
+      preremove: configuration/package_scripts/_generated/tedge/rpm/prerm
+      postremove: configuration/package_scripts/_generated/tedge/rpm/postrm
+    suggests:
+      - mosquitto
+    # Declared for deb and rpm only: `replaces` alone lets apt keep the superseded community
+    # package installed, and its own workflow definition would then shadow the built-in one.
+    # Not declared for apk (which drops the field) nor for ipk, as opkg aborts an install on
+    # a conflict instead of resolving it by removing the superseded package.
+    conflicts:
+      - tedge-command-plugin
+      - c8y-command-plugin
+
+  deb:
+    scripts:
+      preinstall: configuration/package_scripts/_generated/tedge/deb/preinst
+      postinstall: configuration/package_scripts/_generated/tedge/deb/postinst
+      preremove: configuration/package_scripts/_generated/tedge/deb/prerm
+      postremove: configuration/package_scripts/_generated/tedge/deb/postrm
+    suggests:
+      - mosquitto
+    # See the note on the rpm conflicts above
+    conflicts:
+      - tedge-command-plugin
+      - c8y-command-plugin
+
+  ipk:
+    scripts:
+      preinstall: configuration/package_scripts/_generated/tedge/ipk/preinst
+      postinstall: configuration/package_scripts/_generated/tedge/ipk/postinst
+      preremove: configuration/package_scripts/_generated/tedge/ipk/prerm
+      postremove: configuration/package_scripts/_generated/tedge/ipk/postrm
+    suggests:
+      - mosquitto
+
+deb:
+  fields:
+    Vcs-Browser: ${CI_PROJECT_URL}
+    Vcs-Git: ${CI_PROJECT_URL}
+  compression: xz
+
+replaces:
+  - tedge-flows-plugin
+  # The shell_execute operation is now built-in, it used to be provided by
+  # the tedge-command-plugin (and formerly the c8y-command-plugin) community package
+  - tedge-command-plugin
+  - c8y-command-plugin
+provides:
+  - tedge-flows-plugin
+# Note: the superseded community packages are deliberately NOT listed under `provides`.
+# apk refuses to install a package providing the name of an already installed package,
+# so declaring them there breaks `apk add tedge` on any Alpine device which still has
+# the tedge-command-plugin installed.
+
+contents:
+  # binary
+  - src: .build/tedge
+    dst: /usr/bin/
+
+  - src: ./configuration/copyright
+    dst: /usr/share/doc/tedge/copyright
+    packager: deb
+    file_info:
+      mode: 0644
+
+  # systemd presets use for rpm only
+  # Presets only get applied by rpm on a new install (not an upgrade)
+  - src: ./configuration/init/systemd/75-tedge.preset
+    dst: /usr/lib/systemd/system-preset/
+    file_info:
+      mode: 0644
+    packager: rpm
+  
+  # preset software management plugins
+  # flow management
+  - src: /usr/bin/tedge-flows-plugin
+    dst: /etc/tedge/sm-plugins/flow
+    type: symlink
+
+  # preset config plugins
+
+  # file
+  - src: ./configuration/contrib/config-plugins/file
+    dst: /usr/share/tedge/config-plugins/
+    file_info:
+      mode: 0755
+
+  # preset log plugins
+
+  # file
+  - src: ./configuration/contrib/log-plugins/file
+    dst: /usr/share/tedge/log-plugins/
+    file_info:
+      mode: 0755
+
+  # misc. utilities
+  - src: ./configuration/contrib/pkcs11/tedge-init-hsm.sh
+    dst: /usr/bin/tedge-init-hsm.sh
+    file_info:
+      mode: 0755
+
+  # journald
+  - src: ./configuration/contrib/log-plugins/journald
+    dst: /usr/share/tedge/log-plugins/
+    file_info:
+      mode: 0755
+    packager: deb
+
+  - src: ./configuration/contrib/log-plugins/journald
+    dst: /usr/share/tedge/log-plugins/
+    file_info:
+      mode: 0755
+    packager: rpm
+
+  # dmesg
+  - src: ./configuration/contrib/log-plugins/dmesg
+    dst: /usr/share/tedge/log-plugins/
+    file_info:
+      mode: 0755
+
+  # preset diagnostic plugins
+  - src: ./configuration/contrib/diag-plugins/01_tedge.sh
+    dst: /usr/share/tedge/diag-plugins/
+    file_info:
+      mode: 0755
+
+  - src: ./configuration/contrib/diag-plugins/02_os.sh
+    dst: /usr/share/tedge/diag-plugins/
+    file_info:
+      mode: 0755
+
+  - src: ./configuration/contrib/diag-plugins/03_mqtt.sh
+    dst: /usr/share/tedge/diag-plugins/
+    file_info:
+      mode: 0755
+
+  - src: ./configuration/contrib/diag-plugins/04_workflow.sh
+    dst: /usr/share/tedge/diag-plugins/
+    file_info:
+      mode: 0755
+
+  - src: ./configuration/contrib/diag-plugins/05_entities.sh
+    dst: /usr/share/tedge/diag-plugins/
+    file_info:
+      mode: 0755
+
+  - src: ./configuration/contrib/diag-plugins/06_internal.sh
+    dst: /usr/share/tedge/diag-plugins/
+    file_info:
+      mode: 0755
+
+  - src: ./configuration/contrib/diag-plugins/07_mosquitto.sh
+    dst: /usr/share/tedge/diag-plugins/
+    file_info:
+      mode: 0755
+
+  - src: ./configuration/contrib/diag-plugins/08_truststore.sh
+    dst: /usr/share/tedge/diag-plugins/
+    file_info:
+      mode: 0755
+
+  - src: ./configuration/contrib/diag-plugins/template.sh.ignore
+    dst: /usr/share/tedge/diag-plugins/
+    file_info:
+      mode: 0755
+
+  # service plugins, one per service type: none is shipped, so create the directory empty
+  - dst: /usr/share/tedge/service-plugins
+    type: dir
+    file_info:
+      mode: 0755

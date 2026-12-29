@@ -1,0 +1,5 @@
+input.file.path = "/tmp/events"
+
+steps = [
+    { builtin = "set-topic", config = { topic = "log/events" } }
+]

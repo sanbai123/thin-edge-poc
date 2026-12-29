@@ -1,0 +1,283 @@
+[workspace]
+members = [
+    "crates/common/*",
+    "crates/common/tedge_config_engine/macro",
+    "crates/common/tedge_config_engine/macro_impl",
+    "crates/core/*",
+    "crates/extensions/*",
+    "crates/tests/*",
+    "plugins/c8y_firmware_plugin",
+    "plugins/c8y_remote_access_plugin",
+    "plugins/tedge_apt_plugin",
+    "plugins/tedge_file_config_plugin",
+    "plugins/tedge_file_log_plugin",
+    "plugins/tedge_flows_plugin",
+    "plugins/tedge_shell_plugin",
+]
+resolver = "2"
+
+[workspace.package]
+version = "2.1.1"
+authors = ["thin-edge.io team <info@thin-edge.io>"]
+edition = "2021"
+rust-version = "1.92"
+license = "Apache-2.0"
+homepage = "https://thin-edge.io"
+repository = "https://github.com/thin-edge/thin-edge.io"
+
+[workspace.dependencies]
+# workspace crates
+aws_mapper_ext = { path = "crates/extensions/aws_mapper_ext" }
+axum_tls = { path = "crates/common/axum_tls" }
+az_mapper_ext = { path = "crates/extensions/az_mapper_ext" }
+batcher = { path = "crates/common/batcher" }
+c8y-firmware-plugin = { path = "plugins/c8y_firmware_plugin" }
+c8y-remote-access-plugin = { path = "plugins/c8y_remote_access_plugin" }
+c8y_api = { path = "crates/core/c8y_api" }
+c8y_auth_proxy = { path = "crates/extensions/c8y_auth_proxy" }
+c8y_firmware_manager = { path = "crates/extensions/c8y_firmware_manager" }
+c8y_http_proxy = { path = "crates/extensions/c8y_http_proxy" }
+c8y_mapper_ext = { path = "crates/extensions/c8y_mapper_ext" }
+certificate = { path = "crates/common/certificate" }
+clock = { path = "crates/common/clock" }
+collectd_ext = { path = "crates/extensions/collectd_ext" }
+download = { path = "crates/common/download" }
+flockfile = { path = "crates/common/flockfile" }
+json-writer = { path = "crates/common/json_writer" }
+mqtt_channel = { path = "crates/common/mqtt_channel" }
+mqtt_tests = { path = "crates/tests/mqtt_tests" }
+plugin_sm = { path = "crates/core/plugin_sm" }
+tedge-agent = { path = "crates/core/tedge_agent" }
+tedge-apt-plugin = { path = "plugins/tedge_apt_plugin" }
+tedge-file-config-plugin = { path = "plugins/tedge_file_config_plugin" }
+tedge-file-log-plugin = { path = "plugins/tedge_file_log_plugin" }
+tedge-flows-plugin = { path = "plugins/tedge_flows_plugin" }
+tedge-mapper = { path = "crates/core/tedge_mapper", default-features = false }
+tedge-p11 = { path = "crates/common/tedge-p11" }
+tedge-shell-plugin = { path = "plugins/tedge_shell_plugin" }
+tedge-watchdog = { path = "crates/core/tedge_watchdog" }
+tedge-write = { path = "crates/core/tedge_write" }
+tedge_actors = { path = "crates/core/tedge_actors" }
+tedge_api = { path = "crates/core/tedge_api" }
+tedge_config = { path = "crates/common/tedge_config" }
+tedge_config_engine = { path = "crates/common/tedge_config_engine" }
+tedge_config_engine-impl = { path = "crates/common/tedge_config_engine/macro_impl" }
+tedge_config_engine-macro = { path = "crates/common/tedge_config_engine/macro" }
+tedge_config_ext = { path = "crates/extensions/tedge_config_ext" }
+tedge_config_macros = { path = "crates/common/tedge_config_macros" }
+tedge_config_macros-impl = { path = "crates/common/tedge_config_macros/impl" }
+tedge_config_manager = { path = "crates/extensions/tedge_config_manager" }
+tedge_downloader_ext = { path = "crates/extensions/tedge_downloader_ext" }
+tedge_file_system_ext = { path = "crates/extensions/tedge_file_system_ext" }
+tedge_flows = { path = "crates/extensions/tedge_flows" }
+tedge_health_ext = { path = "crates/extensions/tedge_health_ext" }
+tedge_http_ext = { path = "crates/extensions/tedge_http_ext" }
+tedge_log_manager = { path = "crates/extensions/tedge_log_manager" }
+tedge_mapper_config = { path = "crates/common/tedge_mapper_config" }
+tedge_mqtt_bridge = { path = "crates/extensions/tedge_mqtt_bridge" }
+tedge_mqtt_ext = { path = "crates/extensions/tedge_mqtt_ext" }
+tedge_script_ext = { path = "crates/extensions/tedge_script_ext" }
+tedge_signal_ext = { path = "crates/extensions/tedge_signal_ext" }
+tedge_supervisor = { path = "crates/common/tedge_supervisor" }
+tedge_system_services = { path = "crates/common/tedge_system_services" }
+tedge_test_utils = { path = "crates/tests/tedge_test_utils" }
+tedge_timer_ext = { path = "crates/extensions/tedge_timer_ext" }
+tedge_uploader_ext = { path = "crates/extensions/tedge_uploader_ext" }
+tedge_utils = { path = "crates/common/tedge_utils" }
+tedge_watch_ext = { path = "crates/extensions/tedge_watch_ext" }
+upload = { path = "crates/common/upload" }
+
+# external dependencies
+
+anstyle = "1.0"
+anyhow = "1.0"
+ariadne = "0.6.0"
+asn1-rs = { version = "0.7.0", features = ["bigint"] }
+assert-json-diff = "2.0"
+assert_cmd = "2.0"
+assert_matches = "1.5"
+async-compat = "0.2.1"
+async-http-proxy = { version = "1.2", features = [
+    "runtime-tokio",
+    "basic-auth",
+] }
+async-trait = "0.1"
+async-tungstenite = { version = "0.29.1", features = [
+    "tokio-runtime",
+    "tokio-rustls-native-certs",
+] }
+axum = "0.8.1"
+axum-extra = "0.12"
+axum-server = { version = "0.7.1", features = ["tls-rustls-no-provider"] }
+backoff = { version = "0.4", features = ["tokio"] }
+base64 = "0.22"
+bytes = "1.11"
+camino = "1.2"
+cap = "0.1"
+chumsky = "0.12"
+clap = { version = "4.5", features = [
+    "cargo",
+    "derive",
+    "string",
+    "env",
+    "unstable-styles",
+] }
+clap_complete = { version = "4.5", features = ["unstable-dynamic"] }
+cryptoki = "0.12.1"
+csv = "1.1"
+darling = "0.21"
+doku = "0.21"
+easy_reader = "0.5"
+env_logger = "0.11"
+facet = { version = "0.50.0-rc.7", features = ["camino", "net", "nonzero"] }
+facet-json = "0.50.0-rc.7"
+facet-reflect = "0.50.0-rc.7"
+facet-toml = "0.50.0-rc.7"
+facet-value = "0.50.0-rc.7"
+fastrand = "2.0"
+figment = { version = "0.10" }
+filetime = "0.2"
+flate2 = "1.1.1"
+freedesktop_entry_parser = "2.0.1"
+futures = "0.3"
+futures-util = "0.3.25"
+glob = "0.3"
+heck = "0.5"
+http = "1.2"
+http-body = "1.0.0"
+http-body-util = "0.1.2"
+httparse = "1.9.3"
+humantime = "2.1.0"
+hyper = { version = "1.5", default-features = false }
+hyper-rustls = { version = "0.27.5", default-features = false, features = [
+    "native-tokio",
+    "tls12",
+    "rustls-native-certs",
+    "http1",
+    "http2",
+] }
+hyper-util = { version = "0.1" }
+indexmap = "2.11"
+itertools = "0.14"
+log = "0.4"
+maplit = "1.0"
+miette = { version = "7.6.0", features = ["fancy"] }
+mime = "0.3.17"
+mime_guess = "2.0.4"
+mockall = "0.14"
+mockito = "1.1.0"
+mqttbytes = "0.6"
+multistream-select = "0.14"
+mutants = "0.0.3"
+nanoid = "0.4"
+nix = { version = "0.30", default-features = false, features = [
+    "fs",
+    "process",
+    "user",
+    "signal",
+] }
+notify = { version = "8.2.0", default-features = false }
+notify-debouncer-full = { version = "0.6.0", default-features = false }
+once_cell = "1.8"
+pad = "0.1"
+path-clean = "1.0"
+pem = "3.0"
+percent-encoding = "2.3.1"
+pin-project = { version = "1.1.3", features = [] }
+postcard = { version = "1.1.0", features = ["alloc"], default-features = false }
+predicates = "3.1"
+pretty_assertions = "1.4.1"
+prettyplease = "0.2.22"
+proc-macro2 = "1"
+proptest = "1.0"
+quote = "1"
+rand = "0.10"
+rasn = "0.26"
+rasn-cms = "0.26"
+rcgen = { version = "0.14", features = ["pem", "zeroize"] }
+regex = "1.4"
+reqwest = { version = "0.12", default-features = false }
+ron = "0.12"
+rpassword = "7.5"
+rsa = "0.10.0"
+rstest = "0.26"
+rumqttc = { git = "https://github.com/didier-wenzek/rumqtt", branch = "chore/upgrade-rustls-webpki", default-features = false, features = [
+    "use-rustls-no-provider",
+] }
+rumqttd = { git = "https://github.com/didier-wenzek/rumqtt", branch = "chore/upgrade-rustls-webpki" }
+rustls = { version = "0.23", default-features = false, features = [
+    "std",
+    "tls12",
+    "ring",
+] }
+rustls-native-certs = "0.8.1"
+rustls-pki-types = { version = "1.14", features = ["alloc"] }
+rustversion = "1.0"
+sd-listen-fds = "0.2.0"
+serde = "1.0"
+serde_json = "1.0"
+serde_spanned = "1.0"
+sha1 = "0.10"
+sha2 = "0.10"
+sha256 = "1.1"
+shell-words = "1.1"
+strum = "0.27"
+strum_macros = "0.27"
+syn = { version = "2", features = ["full", "extra-traits"] }
+tar = "0.4.46"
+tempfile = "3.12"
+test-case = "3.2"
+thiserror = "2.0"
+time = "0.3"
+tokio = { version = "1.44", default-features = false, features = [
+    "rt-multi-thread",
+    "fs",
+    "time",
+    "macros",
+    "sync",
+    "process",
+] }
+tokio-rustls = { version = "0.26.4", default-features = false }
+tokio-stream = { version = "0.1", features = ["fs"] }
+tokio-tungstenite = { version = "0.28" }
+tokio-util = { version = "0.7", features = ["codec"] }
+toml = "0.9"
+tower = "0.5"
+tower-http = "0.6"
+tracing = { version = "0.1", features = ["attributes"] }
+tracing-subscriber = { version = "0.3", features = ["time", "env-filter"] }
+try-traits = "0.1"
+url = "2.5.9"
+uuid = { version = "1.22", features = ["v4", "rng-rand"] }
+uzers = "0.12"
+walkdir = "2"
+which = "8.0"
+whoami = "1.5.0"
+ws_stream_tungstenite = "0.15.0"
+x509-parser = "0.18"
+yamux = "0.14"
+yansi = { version = "1.0.1", default-features = false, features = [
+    "detect-env",
+    "detect-tty",
+] }
+zeroize = "1.5"
+
+[profile.dev-stripped]
+inherits = "dev"
+strip = "symbols"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "z"
+panic = "unwind"
+strip = "symbols"
+overflow-checks = true
+
+[workspace.lints.clippy]
+get_first = "allow"
+uninlined_format_args = "allow"
+
+[workspace.lints.rust]
+rust_2024_incompatible_pat = "deny"
+unsafe_code = "deny"

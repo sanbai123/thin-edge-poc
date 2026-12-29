@@ -1,0 +1,19 @@
+[package]
+name = "az_mapper_ext"
+description = "thin-edge extension adding support for azure data model"
+version = { workspace = true }
+authors = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+license = { workspace = true }
+homepage = { workspace = true }
+repository = { workspace = true }
+
+[dependencies]
+tedge_api = { workspace = true }
+tedge_config = { workspace = true }
+tedge_flows = { workspace = true }
+tedge_mqtt_ext = { workspace = true }
+
+[lints]
+workspace = true

@@ -1,0 +1,703 @@
+name: build-workflow
+
+on:
+  push:
+    tags:
+      - "*"
+
+  merge_group:
+  workflow_dispatch:
+    inputs:
+      include:
+        description: Only run tests matching tests with the given tags
+        type: string
+        required: false
+        default: ""
+      processes:
+        description: Number of processes to run tests
+        type: string
+        required: false
+        default: "10"
+
+      retries:
+        description: Maximum times to retry failed system tests. 0 = No retries
+        type: number
+        required: false
+        default: 0
+
+  # Use a manual approval process before PR's are given access to
+  # the secrets which are required to run the integration tests.
+  # The PR code should be manually approved to see if it can be trusted.
+  # When in doubt, do not approve the test run.
+  # Reference: https://dev.to/petrsvihlik/using-environment-protection-rules-to-secure-secrets-when-building-external-forks-with-pullrequesttarget-hci
+  pull_request_target:
+    branches: [ main ]
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  cargo-test:
+    name: Run cargo test
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check disk space before setting up
+        run: df -BM
+
+      - name: Reclaim some disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /usr/share/swift
+          sudo rm -rf /usr/local/lib/android
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /usr/local/.ghcup
+          sudo rm -rf "/usr/local/share/boost"
+          sudo rm -rf "$AGENT_TOOLSDIRECTORY"
+          sudo rm -rf /opt/hostedtoolcache/
+          sudo rm -rf /usr/local/graalvm/
+          sudo rm -rf /usr/local/share/powershell
+          sudo rm -rf /usr/local/share/chromium
+          sudo rm -rf /usr/local/lib/node_modules
+          sudo docker image prune --all --force
+          
+          APT_PARAMS='sudo apt -y -qq -o=Dpkg::Use-Pty=0'
+          $APT_PARAMS remove '^dotnet-.*' '^php.*' '^mongodb-.*' '^llvm-.*' '^mysql-.*' azure-cli 'google-*' google-chrome-stable firefox powershell mono-devel
+          $APT_PARAMS autoremove --purge
+          $APT_PARAMS autoclean
+          $APT_PARAMS clean
+
+          # Make sure /mnt has plenty of empty space,
+          # but ignore the error we encounter on /mnt/swapfile
+          # since we can't delete that
+          sudo rm -rf /mnt/* || true
+
+      - name: Check disk space after freeing
+        run: df -BM
+
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          allow-unsafe-pr-checkout: true
+
+      - name: Retrieve MSRV from workspace Cargo.toml
+        id: rust_version
+        uses: SebRollen/toml-action@v1.2.0
+        with:
+          file: Cargo.toml
+          field: "workspace.package.rust-version"
+
+      - name: Enable toolchain via github action
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+
+      - name: Enable cache
+        uses: Swatinem/rust-cache@v2
+
+      - name: Install latest nextest release
+        uses: taiki-e/install-action@nextest
+
+      - name: cargo install cargo-llvm-cov
+        uses: taiki-e/install-action@cargo-llvm-cov
+
+      - name: Create dir for temporary files
+        run: sudo mkdir /mnt/test-tmp && sudo chmod 777 /mnt/test-tmp
+
+      - name: cargo llvm-cov
+        run: cargo llvm-cov nextest --no-fail-fast --locked --all-features --all-targets --codecov --output-path codecov.json
+        env:
+          TEMP_DIR_ROOT: /mnt/test-tmp
+
+      # https://github.com/rust-lang/cargo/issues/6669
+      - name: cargo test --doc
+        run: cargo test --locked --all-features --doc
+
+      - name: Upload to codecov.io
+        uses: codecov/codecov-action@v7
+        with:
+          token: ${{ secrets.CODECOV_TOKEN }}
+          fail_ci_if_error: false
+
+      - name: Check disk space after completing workflow
+        run: df -BM
+
+  build:
+    name: Build ${{ matrix.target }}
+    runs-on: ${{ matrix.host_os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Note: Targets which requires a non-default rust_channel
+        # then they should not be included in the .target list, but
+        # rather in the include section.
+        # This is just how Github processes matrix jobs
+        target:
+          - aarch64-unknown-linux-musl
+          - armv7-unknown-linux-musleabihf
+          - arm-unknown-linux-musleabihf
+          - arm-unknown-linux-musleabi
+          # TODO: Add armv5te-unknown-linux-musleabi (build_with: clang) back once rquickjs compiles for it.
+          # rquickjs 0.15.0 uses AtomicU64, which this target doesn't have.
+          - x86_64-unknown-linux-musl
+          - i686-unknown-linux-musl
+          - riscv64gc-unknown-linux-musl
+          - aarch64-apple-darwin
+          - x86_64-apple-darwin
+
+        include:
+          - target: aarch64-unknown-linux-musl
+            build_with: auto
+            host_os: ubuntu-24.04
+            cargo_options: --no-run
+          
+          - target: armv7-unknown-linux-musleabihf
+            build_with: auto
+            host_os: ubuntu-24.04
+            cargo_options: --no-run
+
+          - target: arm-unknown-linux-musleabihf
+            build_with: auto
+            host_os: ubuntu-24.04
+            cargo_options: --no-run
+
+          - target: arm-unknown-linux-musleabi
+            build_with: auto
+            host_os: ubuntu-24.04
+            cargo_options: --no-run
+
+          # - target: armv5te-unknown-linux-musleabi
+          #   build_with: clang
+          #   host_os: ubuntu-24.04
+          #   cargo_options: --no-run
+
+          - target: x86_64-unknown-linux-musl
+            build_with: auto
+            host_os: ubuntu-24.04
+
+          - target: i686-unknown-linux-musl
+            build_with: auto
+            host_os: ubuntu-24.04
+            cargo_options: --no-run
+
+          # Note: riscv64gc-unknown-linux-musl currently fails to build
+          # when using clang, but cargo-zigbuild works
+          - target: riscv64gc-unknown-linux-musl
+            build_with: zig
+            host_os: ubuntu-24.04
+            cargo_options: --no-run
+
+          # Note: The macOS targets are cross-compiled, as zig can link them on Linux
+          - target: aarch64-apple-darwin
+            build_with: zig
+            host_os: ubuntu-24.04
+            cargo_options: --no-run
+
+          - target: x86_64-apple-darwin
+            build_with: zig
+            host_os: ubuntu-24.04
+
+    steps:
+      - if: ${{ contains(matrix.host_os, 'ubuntu') }}
+        run: |
+          sudo apt-get update -y
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || '' }}
+          fetch-depth: 0
+          allow-unsafe-pr-checkout: true
+
+      - name: Retrieve MSRV from workspace Cargo.toml
+        id: rust_version
+        uses: SebRollen/toml-action@v1.2.0
+        with:
+          file: Cargo.toml
+          field: "workspace.package.rust-version"
+
+      # Install nfpm used to for linux packaging
+      - name: Install nfpm
+        run: |
+          ci/install_nfpm.sh "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+      - uses: taiki-e/install-action@just
+      - name: build
+        run: |
+          just release ${{ matrix.target }} --toolchain ${{ steps.rust_version.outputs.value }} --build-with ${{ matrix.build_with }}
+
+      - name: Upload packages as zip
+        # https://github.com/marketplace/actions/upload-a-build-artifact
+        uses: actions/upload-artifact@v7
+        with:
+            name: packages-${{ matrix.target }}
+            path: target/${{ matrix.target }}/packages/*.*
+
+  # Note: Validate that all build jobs completed successfully
+  # If a Runner fails on the setup, it can leave a job marked as "skipped"
+  # and this does not cause the entire job to fail, instead it silently continues
+  # leading to downstream problems (e.g. only publishing half of the artifacts!)
+  #
+  # Fail if any `needs` job was not a success.
+  # Don't list known failure results to make this job fail,
+  # because a job that was never assigned a runner has the undocumented result "abandoned".
+  # When you add a job to `needs`, add it to the condition and the echo of the step too.
+  # Along with `if: always()`, this allows this job to act as a single required status check for the entire build job
+  #
+  check-build:
+    runs-on: ubuntu-latest
+    needs: [build]
+    if: always()
+    steps:
+    - name: Fail on workflow error
+      if: needs.build.result != 'success'
+      run: |
+        echo "build result: ${{ needs.build.result }}"
+        exit 1
+
+  # Generate the Software Bill Of Materials (sbom) so that it can be attached
+  # to the github release. It is generated on every run (and not only when tagging)
+  # so that any breakage is detected before a release is made.
+  sbom:
+    name: Generate sbom
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || '' }}
+          # Fetch the tags as just detects the version from git when it is parsed
+          fetch-depth: 0
+          allow-unsafe-pr-checkout: true
+
+      - name: Install stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: taiki-e/install-action@just
+      - name: Install cargo-cyclonedx
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-cyclonedx@0.5.9
+
+      - name: Generate sbom
+        run: just generate-sbom
+
+      - name: Upload sbom
+        uses: actions/upload-artifact@v7
+        with:
+          name: sbom
+          path: target/sbom/*.cdx.json
+          if-no-files-found: error
+
+  approve:
+    # Note: Use approval as a job so that the downstream jobs are only prompted once (if more than 1 matrix job is defined)
+    name: Approve
+    environment:
+      # For security reasons, all pull requests need to be approved first before granting access to secrets
+      # So the environment should be set to have a reviewer/s inspect it before approving it
+      name: ${{ github.event_name == 'pull_request_target' && 'Test Pull Request' || 'Test Auto'  }}
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Wait for approval
+        run: echo "Approved"
+
+  test:
+    name: Test ${{ matrix.job.name }}
+    # Don't tests on tagging as it has already run in the merge queue
+    if: ${{ !startsWith(github.ref, 'refs/tags/') }}
+    needs: [approve, check-build]
+    permissions:
+      # Required to publish system test results to the PR
+      issues: write
+      pull-requests: write
+      contents: read
+    environment:
+      name: Test Auto
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        job:
+          - { name: x86_64, target: x86_64-unknown-linux-musl, output: target/packages }
+    steps:
+      # Checkout either the PR or the branch
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.sha || '' }}
+          fetch-depth: 0
+          allow-unsafe-pr-checkout: true
+
+      - name: Download release artifacts
+        uses: actions/download-artifact@v8
+        with:
+          name: packages-${{ matrix.job.target }}
+          path: target/${{ matrix.job.target }}/packages/
+
+      - name: create .env file
+        working-directory: tests/RobotFramework
+        run: |
+          touch .env
+          echo 'C8Y_BASEURL="${{ secrets.C8Y_BASEURL }}"' >> .env
+          echo 'C8Y_USER="${{ secrets.C8Y_USER }}"' >> .env
+          echo 'C8Y_TENANT="${{ secrets.C8Y_TENANT }}"' >> .env
+          echo 'C8Y_PASSWORD="${{ secrets.C8Y_PASSWORD }}"' >> .env
+          echo 'CA_KEY="${{ secrets.CA_KEY || '' }}"' >> .env
+          echo 'CA_PUB="${{ secrets.CA_PUB || '' }}"' >> .env
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: 'tests/.python-version'
+          cache: 'pip'
+          cache-dependency-path: |
+            **/requirements/requirements*.txt
+
+      - name: Install dependencies
+        run: |
+          ./bin/setup.sh
+        working-directory: tests/RobotFramework
+
+      - name: Build images
+        working-directory: tests/RobotFramework
+        run: |
+          source .venv/bin/activate
+          invoke build --arch "${{ matrix.job.target }}"
+
+      - name: Run tests
+        working-directory: tests/RobotFramework
+        run: |
+          source .venv/bin/activate
+          invoke test \
+            --processes "${{ inputs.processes || '' }}" \
+            --include "${{ inputs.include || '' }}" \
+            --retries "${{ inputs.retries || vars.SYSTEM_TEST_RETRIES || '0' }}" \
+            --rerun-failed-suites \
+            --outputdir output
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: report-${{ matrix.job.target }}
+          path: tests/RobotFramework/output
+
+      - name: Send report to commit
+        uses: joonvena/robotframework-reporter-action@v2.5
+        if: always() && github.event_name == 'pull_request_target'
+        with:
+          gh_access_token: ${{ secrets.GITHUB_TOKEN }}
+          report_path: 'tests/RobotFramework/output'
+          show_passed_tests: 'false'
+
+  publish:
+    name: Publish ${{ matrix.job.target }}
+    if: |
+      always() &&
+      (github.event_name != 'pull_request_target' && github.event_name != 'workflow_dispatch') &&
+      (needs.check-build.result == 'success') &&
+      (needs.test.result == 'success' || needs.test.result == 'skipped')
+    runs-on: ubuntu-24.04
+    needs: [check-build, test, cargo-test]
+    strategy:
+      fail-fast: false
+      matrix:
+        job:
+          - { target: x86_64-unknown-linux-musl,      repo_suffix: '',          component: main }
+          - { target: aarch64-unknown-linux-musl,     repo_suffix: '',          component: main }
+          # Keep arm-unknown-linux-musleabi in separate repo due to armhf conflict between raspbian and debian
+          - { target: arm-unknown-linux-musleabi,   repo_suffix: '-armv6',    component: main }
+          - { target: armv7-unknown-linux-musleabihf, repo_suffix: '',          component: main }
+          - { target: i686-unknown-linux-musl,        repo_suffix: '',          component: main }
+          # Debian also calls this "armel" (conflict with arm-unknown-linux-musleabi)
+          # - { target: armv5te-unknown-linux-musleabi, repo_suffix: '',          component: main }
+          - { target: riscv64gc-unknown-linux-musl,    repo_suffix: '',          component: main }
+          - { target: aarch64-apple-darwin,      repo_suffix: '',          component: main }
+          - { target: x86_64-apple-darwin,       repo_suffix: '',          component: main }
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      # Setup python required by cloudsmith cli
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: 'tests/.python-version'
+
+      - name: Download release artifacts
+        uses: actions/download-artifact@v8
+        # https://github.com/marketplace/actions/download-a-build-artifact
+        with:
+          name: packages-${{ matrix.job.target }}
+          path: target/${{ matrix.job.target }}/packages/
+
+      - uses: taiki-e/install-action@just
+      - name: Publish packages
+        env:
+          PUBLISH_REPO: ${{ secrets.PUBLISH_REPO }}${{ matrix.job.repo_suffix }}
+          PUBLISH_OWNER: ${{ secrets.PUBLISH_OWNER }}
+          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+        run: |
+          just publish-linux-target "${{ matrix.job.target }}" \
+            --repo "${PUBLISH_REPO}" \
+            --component "${{ matrix.job.component }}"
+
+  # Wait until all other publishing jobs are finished
+  # before publishing the virtual packages (which are architecture agnostic)
+  publish-containers:
+    name: Publish Containers
+    if: |
+      always() &&
+      (github.event_name != 'pull_request_target' && github.event_name != 'workflow_dispatch') &&
+      (needs.check-build.result == 'success') &&
+      (needs.test.result == 'success' || needs.test.result == 'skipped')
+    runs-on: ubuntu-24.04
+    needs: [check-build, test, cargo-test]
+    env:
+      BUILDX_NO_DEFAULT_ATTESTATIONS: 1
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: taiki-e/install-action@just
+      - id: tedge
+        name: Get Version
+        run: |
+          version=$(just version container)
+          echo "Detected version: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # Download artifacts for all targets
+      # The docker build step will select the correct target for the
+      # given container target platform
+      - name: Download release artifacts
+        uses: actions/download-artifact@v8
+        with:
+          # Only the packages are needed, in particular not the sbom or the test reports
+          pattern: packages-*
+          path: containers/tedge/packages/
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+      - name: Setup Docker buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      
+      - name: Docker meta
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: |
+            name=ghcr.io/thin-edge/tedge,enable=${{ startsWith(github.ref, 'refs/tags/') }}
+            name=ghcr.io/thin-edge/tedge-main,enable=true
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=${{ steps.tedge.outputs.version }},enable=${{ !startsWith(github.ref, 'refs/tags/') }}
+            type=raw,value=latest
+      
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: containers/tedge
+          push: ${{ github.event_name != 'pull_request_target' }}
+          platforms: linux/amd64,linux/arm64,linux/arm/v7,linux/arm/v6
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            BUILDTIME=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.created'] }}
+            VERSION=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.version'] }}
+            REVISION=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.revision'] }}
+
+  # Build and publish the tedge-p11-server container, one image per hardware variant.
+  # Published tags are variant-suffixed, e.g. ghcr.io/thin-edge/tedge-p11-server-main:latest-tpm
+  publish-p11-server-containers:
+    name: Publish tedge-p11-server (${{ matrix.variant }})
+    if: |
+      always() &&
+      (github.event_name != 'pull_request_target' && github.event_name != 'workflow_dispatch') &&
+      (needs.check-build.result == 'success') &&
+      (needs.test.result == 'success' || needs.test.result == 'skipped')
+    runs-on: ubuntu-24.04
+    needs: [check-build, test, cargo-test]
+    env:
+      BUILDX_NO_DEFAULT_ATTESTATIONS: 1
+    permissions:
+      contents: read
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        # minimal: no bundled module (mount at runtime); usb: OpenSC+pcscd; tpm: tpm2-pkcs11;
+        # softhsm: SoftHSM2 (testing); full: all modules.
+        variant: [minimal, usb, tpm, softhsm, full]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: taiki-e/install-action@just
+      - id: tedge
+        name: Get Version
+        run: |
+          version=$(just version container)
+          echo "Detected version: $version"
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      # Download artifacts for all targets; the docker build selects the correct .deb per platform
+      - name: Download release artifacts
+        uses: actions/download-artifact@v8
+        with:
+          # Only the packages are needed, in particular not the sbom or the test reports
+          pattern: packages-*
+          path: containers/tedge-p11-server/packages/
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@v4
+      - name: Setup Docker buildx
+        uses: docker/setup-buildx-action@v4
+      - name: Login to GitHub Container Registry
+        uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Docker meta
+        id: meta
+        uses: docker/metadata-action@v6
+        with:
+          images: |
+            name=ghcr.io/thin-edge/tedge-p11-server,enable=${{ startsWith(github.ref, 'refs/tags/') }}
+            name=ghcr.io/thin-edge/tedge-p11-server-main,enable=true
+          flavor: |
+            suffix=-${{ matrix.variant }},onlatest=true
+          tags: |
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+            type=raw,value=${{ steps.tedge.outputs.version }},enable=${{ !startsWith(github.ref, 'refs/tags/') }}
+            type=raw,value=latest
+
+      - name: Build and push
+        uses: docker/build-push-action@v7
+        with:
+          context: containers/tedge-p11-server
+          push: ${{ github.event_name != 'pull_request_target' }}
+          platforms: linux/amd64,linux/arm64,linux/arm/v7
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          build-args: |
+            VARIANT=${{ matrix.variant }}
+            BUILDTIME=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.created'] }}
+            VERSION=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.version'] }}
+            REVISION=${{ fromJSON(steps.meta.outputs.json).labels['org.opencontainers.image.revision'] }}
+
+  # Wait until all other publishing jobs are finished
+  # before publishing the virtual packages (which are architecture agnostic)
+  publish-virtual-packages:
+    name: Publish Virtual Packages
+    if: |
+      always() &&
+      (github.event_name != 'pull_request_target' && github.event_name != 'workflow_dispatch') &&
+      needs.publish.result == 'success'
+    runs-on: ubuntu-24.04
+    needs: [publish]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Setup python required by cloudsmith cli
+      - uses: actions/setup-python@v7
+        with:
+          python-version-file: 'tests/.python-version'
+      # Install nfpm used to for linux packaging
+      - name: Install nfpm
+        run: |
+          ci/install_nfpm.sh "$HOME/.local/bin"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - uses: taiki-e/install-action@just
+      - name: Build virtual packages
+        run: just release-linux-virtual
+      - name: Publish packages
+        env:
+          PUBLISH_REPO: ${{ secrets.PUBLISH_REPO }}
+          PUBLISH_OWNER: ${{ secrets.PUBLISH_OWNER }}
+          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+        run: |
+          just publish-linux-virtual --repo "${PUBLISH_REPO}"
+          just publish-linux-virtual --repo "${PUBLISH_REPO}-armv6"
+
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    needs: [publish-virtual-packages, publish-containers, publish-p11-server-containers, sbom]
+    if: |
+      always() &&
+      startsWith(github.ref, 'refs/tags/') &&
+      needs.publish-virtual-packages.result == 'success' &&
+      needs.publish-containers.result == 'success' &&
+      needs.publish-p11-server-containers.result == 'success' &&
+      needs.sbom.result == 'success'
+    # Note: if the sbom job fails on a tag, this job is skipped and neither the cloudsmith
+    # packages are promoted nor the docs snapshot is created. Use "Re-run failed jobs" to
+    # complete the release once the sbom job succeeds.
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: taiki-e/install-action@just
+      - uses: taiki-e/install-action@git-cliff
+      - name: Generate changelog
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if ! just generate-changelog --from-tags; then
+            echo "Warning: Failed to generate changelog, but it should not block a release" > _CHANGELOG.md
+          fi
+      # Note: the sbom job is already a pre-condition of this job, so the sbom does exist.
+      # Downloading/attaching it is nevertheless best-effort, as it must not prevent the
+      # cloudsmith packages from being promoted by the last step of this job
+      - name: Download sbom
+        continue-on-error: true
+        uses: actions/download-artifact@v8
+        with:
+          name: sbom
+          path: target/sbom/
+
+      - name: Release
+        uses: softprops/action-gh-release@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          body_path: _CHANGELOG.md
+          files: target/sbom/*.cdx.json
+          generate_release_notes: false
+          draft: true
+
+      - name: Create tedge-docs snapshot
+        run: |
+          gh workflow run snapshot.yml -R thin-edge/tedge-docs -f version=${{github.ref_name}}
+        env:
+          # Triggering another workflow requires more additional credentials
+          GITHUB_TOKEN: ${{ secrets.ACTIONS_PAT }}
+
+      - name: Promote cloudsmith packages
+        env:
+          VERSION: ${{ github.ref_name }}
+          PUBLISH_TOKEN: ${{ secrets.PUBLISH_TOKEN }}
+        run: |
+          ./ci/admin/cloudsmith_admin.sh promote "$VERSION"

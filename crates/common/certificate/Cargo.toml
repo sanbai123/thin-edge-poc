@@ -1,0 +1,45 @@
+[package]
+name = "certificate"
+version = { workspace = true }
+authors = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+license = { workspace = true }
+homepage = { workspace = true }
+repository = { workspace = true }
+
+[features]
+default = []
+reqwest = ["dep:reqwest"]
+
+[dependencies]
+anyhow = { workspace = true }
+asn1-rs = { workspace = true }
+base64 = { workspace = true }
+camino = { workspace = true }
+pem.workspace = true
+rcgen = { workspace = true }
+reqwest = { workspace = true, optional = true, features = [
+    "rustls-tls-native-roots",
+] }
+rustls = { workspace = true }
+rustls-native-certs = { workspace = true }
+sha1 = { workspace = true }
+tedge-p11 = { workspace = true }
+thiserror = { workspace = true }
+time = { workspace = true }
+tokio = { workspace = true }
+tokio-stream = { workspace = true }
+tracing = { workspace = true }
+x509-parser = { workspace = true }
+zeroize = { workspace = true }
+
+[dev-dependencies]
+assert_matches = { workspace = true }
+mockito = { workspace = true }
+tempfile = { workspace = true }
+test-case = { workspace = true }
+time = { workspace = true, features = ["macros"] }
+
+[lints]
+workspace = true

@@ -1,0 +1,3 @@
+
+[software]
+plugin.exclude = "^(glibc|lib|kernel-|iptables-module).*"

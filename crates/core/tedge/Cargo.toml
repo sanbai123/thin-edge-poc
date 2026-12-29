@@ -1,0 +1,129 @@
+[package]
+name = "tedge"
+description = "tedge is the cli tool for thin-edge.io"
+version = { workspace = true }
+authors = { workspace = true }
+edition = { workspace = true }
+rust-version = { workspace = true }
+license = { workspace = true }
+homepage = { workspace = true }
+repository = { workspace = true }
+readme = "README.md"
+default-run = "tedge"
+
+[dependencies]
+anstyle = { workspace = true }
+anyhow = { workspace = true }
+ariadne = { workspace = true }
+asn1-rs.workspace = true
+async-trait = { workspace = true }
+base64 = { workspace = true }
+c8y-firmware-plugin = { workspace = true }
+c8y-remote-access-plugin = { workspace = true }
+c8y_api = { workspace = true }
+camino = { workspace = true }
+cap = { workspace = true }
+certificate = { workspace = true }
+clap = { workspace = true }
+clap_complete = { version = "4.5.42", features = ["unstable-dynamic"] }
+doku = { workspace = true }
+flate2 = { workspace = true }
+flockfile = { workspace = true }
+futures = { workspace = true }
+glob = { workspace = true }
+humantime = { workspace = true }
+hyper = { workspace = true, default-features = false }
+mime_guess = { workspace = true }
+mqtt_channel = { workspace = true }
+mutants = { workspace = true }
+nix = { workspace = true }
+pad = { workspace = true }
+pem.workspace = true
+rand = { workspace = true }
+rasn = { workspace = true }
+rasn-cms = { workspace = true }
+reqwest = { workspace = true, features = [
+    "json",
+    "multipart",
+    "rustls-tls-native-roots",
+    "stream",
+] }
+rpassword = { workspace = true }
+rumqttc = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+shell-words = { workspace = true, optional = true }
+strum_macros = { workspace = true }
+tar = { workspace = true }
+tedge-agent = { workspace = true }
+tedge-apt-plugin = { workspace = true }
+tedge-file-config-plugin = { workspace = true }
+tedge-file-log-plugin = { workspace = true }
+tedge-flows-plugin = { workspace = true }
+tedge-mapper = { workspace = true, default-features = false }
+tedge-p11 = { workspace = true }
+tedge-shell-plugin = { workspace = true }
+tedge-watchdog = { workspace = true }
+tedge-write = { workspace = true }
+tedge_actors = { workspace = true }
+tedge_api = { workspace = true }
+tedge_config = { workspace = true }
+tedge_config_engine = { workspace = true, optional = true }
+tedge_flows = { workspace = true }
+tedge_mapper_config = { workspace = true, optional = true }
+tedge_mqtt_bridge = { workspace = true }
+tedge_supervisor = { workspace = true }
+tedge_system_services = { workspace = true }
+tedge_utils = { workspace = true }
+thiserror = { workspace = true }
+time = { workspace = true }
+tokio = { workspace = true, features = [
+    "io-std",
+    "macros",
+    "rt",
+    "signal",
+    "time",
+] }
+toml = { workspace = true }
+tracing = { workspace = true }
+tracing-subscriber = { workspace = true }
+url = { workspace = true }
+uzers = { workspace = true }
+which = { workspace = true }
+yansi = { workspace = true }
+
+[dev-dependencies]
+assert_cmd = { workspace = true }
+assert_matches = { workspace = true }
+mockall = { workspace = true }
+mockito = { workspace = true }
+mqtt_tests = { workspace = true }
+predicates = { workspace = true }
+pretty_assertions = { workspace = true }
+rcgen = { workspace = true }
+rstest = { workspace = true }
+strum = { workspace = true, features = ["derive"] }
+tedge_config = { workspace = true, features = ["test"] }
+tedge_test_utils = { workspace = true }
+tempfile = { workspace = true }
+test-case = { workspace = true }
+tokio = { workspace = true, features = ["test-util"] }
+whoami = { workspace = true }
+x509-parser = { workspace = true }
+
+
+[features]
+default = ["aws", "azure", "c8y"]
+aws = ["tedge-mapper/aws"]
+azure = ["tedge-mapper/azure"]
+c8y = ["tedge-mapper/c8y"]
+mapper-config = [
+    "dep:shell-words",
+    "dep:tedge_mapper_config",
+    "dep:tedge_config_engine",
+]
+integration-test = []
+
+
+[lints]
+workspace = true
